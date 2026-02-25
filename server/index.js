@@ -23,7 +23,7 @@ const io = new Server(server, {
 
 io.on('connection', (socket) => {
     console.log('✅ Client connected:', socket.id);
-    console.log("API KEY: ", process.env.ANTHROPIC_API_KEY)
+    // console.log("API KEY: ", process.env.ANTHROPIC_API_KEY)
 
 
 
@@ -55,7 +55,6 @@ io.on('connection', (socket) => {
 
     socket.on('run-task', async ({projectPath, prompt}) => {
         if (!process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY === 'undefined') {
-            console.log("THIS HIT")
             socket.emit('agent-error', "Missing API Key: Please set ANTHROPIC_API_KEY in your .env file.");
             return;
         }
@@ -69,10 +68,39 @@ io.on('connection', (socket) => {
         console.log(`📝 Prompt: ${prompt}`);
 
         try {
-            console.log("Validating API Key with a ping...");
-            // You can use a standard fetch or a mini-query here to see if it rejects
+            console.log("🔍 Running API Handshake...");
+
+            const response = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'x-api-key': process.env.ANTHROPIC_API_KEY,
+                    'anthropic-version': '2023-06-01',
+                    'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: "claude-sonnet-4-20250514",
+                    max_tokens: 1024,
+                    messages: [{ role: "user", content: "Handshake ping." }]
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error("❌ API Validation Failed:", errorData);
+
+                // Customize the message based on common Anthropic errors
+                let userFriendlyError = "API Authentication Failed.";
+                if (response.status === 401) userFriendlyError = "Invalid API Key.";
+                if (response.status === 402) userFriendlyError = "Insufficient Credits/Balance.";
+
+                socket.emit('agent-error', userFriendlyError);
+                return;
+            }
+            console.log("RESPONSE",response);
+            console.log("✅ Handshake successful. Credits verified.");
         } catch (e) {
-            socket.emit('agent-error', "API Authentication Failed. Check your balance at console.anthropic.com");
+            console.error("❌ Network or Fetch Error:", e);
+            socket.emit('agent-error', "Could not connect to Anthropic. Check your internet.");
             return;
         }
 

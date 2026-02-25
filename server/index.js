@@ -28,7 +28,7 @@ io.on('connection', (socket) => {
             return;
         }
         if (!fs.existsSync(projectPath)) {
-            console.log("THIS HIT")
+            console.log("THIS HIT Project PATH=",projectPath)
             socket.emit('agent-error', `Path Error: The directory "${projectPath}" does not exist on this machine.`);
             return;
         }

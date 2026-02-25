@@ -1,12 +1,13 @@
 import {useEffect, useState} from 'react'
 import {io} from "socket.io-client";
 import './App.css'
+import SelectProjectPath from "./components/SelectProjectPath.tsx";
 
 const socket = io('http://localhost:4000');
 
 function App() {
     const [logs, setLogs] = useState<string[]>([]);
-
+    const [projectPath, setProjectPath] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     useEffect(() => {
@@ -35,13 +36,15 @@ function App() {
 
     const startTask = () => {
         socket.emit('run-task', {
-            projectPath: '/Users/you/Desktop/MyProject',
+            projectPath,
             prompt: 'Explain what App.tsx does in this project.'
         });
     };
 
     return (
         <div className="p-10">
+            {/* 2. Path Selection Component */}
+            <SelectProjectPath socket={socket} onPathSelected={setProjectPath} />
             {errorMessage && (
                 <div className="bg-red-900/50 border border-red-500 text-red-200 p-4 rounded mb-4">
                     <strong>⚠️ Error:</strong> {errorMessage}
